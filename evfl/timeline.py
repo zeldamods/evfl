@@ -311,6 +311,8 @@ class Timeline(BinaryObject):
         if param_offset:
             stream.register_pointer(stream.tell())
             stream.write(u64(param_offset))
+        else:
+            stream.write_nullptr()
 
         # Timeline structures
         writers: typing.List[typing.Tuple[typing.Optional[PlaceholderWriter], list]] = [
