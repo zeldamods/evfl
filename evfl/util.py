@@ -4,6 +4,8 @@ import io
 import struct
 import typing
 
+from evfl.enums import Version
+
 _NUL_CHAR = b"\x00"
 
 
@@ -124,6 +126,13 @@ def read_pascal_string(data, offset: int) -> str:
     return bytes(data[offset + 2 : offset + 2 + length]).decode()
 
 
+def require_version(stream: typing.Union['ReadStream', 'WriteStream'], minimum: Version, feature: str) -> None:
+    if stream.version < minimum:
+        raise ValueError(
+            f"{feature} requires version 0x{minimum:04x} (stream version: 0x{stream.version:04x})"
+        )
+
+
 class Stream:
     __slots__ = ["_stream"]
 
@@ -158,10 +167,11 @@ class SeekContext:
 
 
 class ReadStream(Stream):
-    def __init__(self, data: bytes) -> None:
+    def __init__(self, data: bytes, version: Version = Version.V3) -> None:
         stream = io.BytesIO(memoryview(data))  # type: ignore
         super().__init__(stream)
         self.data = data
+        self.version = version
 
     def read(self, *args) -> bytes:
         return self._stream.read(*args)
@@ -240,8 +250,9 @@ class WriteStream(Stream):
         # The header string ref points to the C string (const char[]), not to PascalString.
         is_header_name: bool
 
-    def __init__(self, stream: typing.BinaryIO) -> None:
+    def __init__(self, stream: typing.BinaryIO, version: Version = Version.V3) -> None:
         super().__init__(stream)
+        self.version = version
         self._pointers: typing.Set[int] = set()
         self._strings: typing.DefaultDict[str, typing.List[WriteStream._StringRef]] = defaultdict(
             list

@@ -32,6 +32,13 @@ class IntegrationTest(unittest.TestCase):
             # Has a switch event with no cases (DummyQuery)
             'Demo346_0.bfevfl',
 
+            # Version 4: sub flow switch (same file, other file, with params) and return events
+            'Npc_Hylia_Zelda_Adult.bfevfl',
+            # Version 4: several sub flow switches and returns
+            'Common_Dungeon_WarpFromBossArea.bfevfl',
+            # Version 4: entry point variable definitions
+            'Dm_SY_Get.bfevfl',
+
             # Timelines
             'Demo102_0.bfevtm',
             'Demo103_0.bfevtm',

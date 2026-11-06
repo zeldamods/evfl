@@ -1,7 +1,9 @@
 # Library for parsing and writing Nintendo EventFlow binary files
 
 `evfl` is able to parse and rewrite every single event flow found in
-*Breath of the Wild*, both flowcharts (bfevfl) and timelines (bfevtm).
+*Breath of the Wild* and *Tears of the Kingdom*, both flowcharts and
+timelines. It also reads and writes version 4 event flows, as used by
+the *Ocarina of Time* remake.
 
 ## Usage
 

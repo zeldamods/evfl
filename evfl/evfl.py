@@ -3,6 +3,7 @@ import struct
 import typing
 
 from evfl.dic import DicWriter
+from evfl.enums import Version
 from evfl.flowchart import Flowchart
 from evfl.timeline import Timeline
 from evfl.util import *
@@ -10,6 +11,7 @@ from evfl.util import *
 class EventFlow:
     def __init__(self) -> None:
         self.name = ''
+        self.version = Version.V3
         self.flowchart: typing.Optional[Flowchart] = None
         self.timeline: typing.Optional[Timeline] = None
 
@@ -21,8 +23,11 @@ class EventFlow:
             raise ValueError(f'Wrong magic: {magic.decode()} (expected BFEVFL\\x00\\x00)')
 
         version = stream.read_u16()
-        if version != 0x0300:
-            raise ValueError(f'Wrong version: 0x{version:x} (expected 0x0300)')
+        if version not in Version.__members__.values():
+            supported = ' or '.join(f'0x{v:04x}' for v in Version)
+            raise ValueError(f'Unsupported version: 0x{version:x} (expected {supported})')
+        self.version = Version(version)
+        stream.version = self.version
 
         xa = stream.read_u8()
         xb = stream.read_u8()
@@ -61,14 +66,14 @@ class EventFlow:
                 self.timeline = stream.read_ptr_object(Timeline)
 
     def write(self, underlying_stream: typing.BinaryIO) -> bool:
-        stream = WriteStream(underlying_stream)
+        stream = WriteStream(underlying_stream, self.version)
 
         if not ((self.flowchart or self.timeline) and not (self.flowchart and self.timeline)):
             return False
 
         # Header
         stream.write(b'BFEVFL\x00\x00')
-        stream.write(u16(0x0300)) # Version
+        stream.write(u16(self.version))
         stream.write(u8(0)) # Unknown
         stream.write(u8(0)) # Unknown
         stream.write(u16(0xfeff)) # BOM

@@ -3,7 +3,7 @@ from evfl.actor import Actor, ActorIdentifier
 from evfl.container import Container
 from evfl.dic import DicReader, DicWriter
 from evfl.entry_point import EntryPoint
-from evfl.event import Event, ActionEvent, SwitchEvent, ForkEvent, JoinEvent, SubFlowEvent
+from evfl.event import Event, ActionEvent, SwitchEvent, ForkEvent, JoinEvent, SubFlowEvent, SubFlowSwitchEvent
 from evfl.util import *
 
 class Flowchart(BinaryObject):
@@ -201,6 +201,9 @@ class Flowchart(BinaryObject):
                 data.nxt.set_value(self.events)
             elif isinstance(data, SubFlowEvent):
                 data.nxt.set_value(self.events)
+            elif isinstance(data, SubFlowSwitchEvent):
+                for case in data.cases.values():
+                    case.set_value(self.events)
 
         for entry_point in self.entry_points:
             entry_point.main_event.set_value(self.events)
@@ -232,6 +235,9 @@ class Flowchart(BinaryObject):
                 data.nxt.set_index(event_to_idx)
             elif isinstance(data, SubFlowEvent):
                 data.nxt.set_index(event_to_idx)
+            elif isinstance(data, SubFlowSwitchEvent):
+                for case in data.cases.values():
+                    case.set_index(event_to_idx)
 
         # A dict is used to have set-like properties *and* keep insertion order.
         def traverse_events(entry: typing.Optional[Event], sub_flow_events: typing.Dict[Event, None], visited: typing.Set[Event]) -> None:
@@ -262,6 +268,10 @@ class Flowchart(BinaryObject):
                     sub_flow_events[event] = None
                     if data.nxt.v:
                         stack.append(data.nxt.v)
+                elif isinstance(data, SubFlowSwitchEvent):
+                    sub_flow_events[event] = None
+                    for case in data.cases.values():
+                        traverse_events(case.v, sub_flow_events, visited)
 
         for entry_point in self.entry_points:
             entry_point.main_event.set_index(event_to_idx)

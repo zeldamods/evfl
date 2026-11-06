@@ -1,5 +1,9 @@
 import enum
 
+class Version(enum.IntEnum):
+    V3 = 0x0300
+    V4 = 0x0400
+
 class DataType0(enum.IntEnum):
     kInt = 0
     kFloat = 1
@@ -27,6 +31,8 @@ class EventType(enum.IntEnum):
     kFork = 2
     kJoin = 3
     kSubFlow = 4
+    kSubFlowSwitch = 5
+    kReturn = 6
 
 class ContainerDataType(enum.IntEnum):
     kArgument = 0
@@ -42,6 +48,7 @@ class ContainerDataType(enum.IntEnum):
     kStringArray = 10
     kWStringArray = 11
     kActorIdentifier = 12
+    kCustomKey = 13
 
 class TriggerType(enum.IntEnum):
     kFlowchart = 0

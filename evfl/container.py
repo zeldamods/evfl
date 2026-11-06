@@ -1,8 +1,8 @@
 import typing
 
-from evfl.common import ActorIdentifier, Argument
+from evfl.common import ActorIdentifier, Argument, CustomKey
 from evfl.dic import DicReader, DicWriter
-from evfl.enums import ContainerDataType
+from evfl.enums import ContainerDataType, Version
 from evfl.util import *
 
 ContainerDataPyTypes = typing.Union[
@@ -12,6 +12,7 @@ ContainerDataPyTypes = typing.Union[
     str,
     Argument,
     ActorIdentifier,
+    CustomKey,
     typing.List[int],
     typing.List[bool],
     typing.List[float],
@@ -80,6 +81,12 @@ class Container(BinaryObject):
             actor_identifier.read(stream)
             return actor_identifier
 
+        if data_type == ContainerDataType.kCustomKey:
+            require_version(stream, Version.V4, "CustomKey")
+            custom_key = CustomKey()
+            custom_key.read(stream)
+            return custom_key
+
         if data_type == ContainerDataType.kContainer:
             raise ValueError("Unexpected container")
 
@@ -119,6 +126,17 @@ class Container(BinaryObject):
         stream.write(u32(0))  # Unused
         stream.write(u64(0))  # DIC pointer
 
+    def _write_string_pair(self, stream: WriteStream, first: str, second: str) -> None:
+        ptr_writer1 = stream.write_placeholder_ptr()
+        ptr_writer2 = stream.write_placeholder_ptr()
+        ptr_writer1.write_current_offset(stream)
+        stream.write(pascal_string(first))
+        # Unlike regular string arrays, the strings are aligned to 2-byte boundaries.
+        # Yes, Nintendo inconsistency strikes again.
+        stream.align(2)
+        ptr_writer2.write_current_offset(stream)
+        stream.write(pascal_string(second))
+
     def _write_item(self, stream: WriteStream, value: ContainerDataPyTypes) -> None:
         # Must come first because bool is derived from int.
         if isinstance(value, bool):
@@ -147,15 +165,12 @@ class Container(BinaryObject):
         elif isinstance(value, ActorIdentifier):
             # An actor identifier is treated as two strings.
             self._write_item_common_header(stream, ContainerDataType.kActorIdentifier, 2)
-            ptr_writer1 = stream.write_placeholder_ptr()
-            ptr_writer2 = stream.write_placeholder_ptr()
-            ptr_writer1.write_current_offset(stream)
-            stream.write(pascal_string(value.name))
-            # But unlike regular string arrays, the strings are aligned to 2-byte boundaries.
-            # Yes, Nintendo inconsistency strikes again.
-            stream.align(2)
-            ptr_writer2.write_current_offset(stream)
-            stream.write(pascal_string(value.sub_name))
+            self._write_string_pair(stream, value.name, value.sub_name)
+
+        elif isinstance(value, CustomKey):
+            require_version(stream, Version.V4, "CustomKey")
+            self._write_item_common_header(stream, ContainerDataType.kCustomKey, 2)
+            self._write_string_pair(stream, value.name, value.key)
 
         elif isinstance(value, list):
             if isinstance(value[0], int):

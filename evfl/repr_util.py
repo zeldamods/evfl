@@ -1,7 +1,7 @@
 from collections import deque
 import typing
 
-from evfl.event import Event, ActionEvent, SwitchEvent, ForkEvent, JoinEvent, SubFlowEvent
+from evfl.event import Event, ActionEvent, SwitchEvent, ForkEvent, JoinEvent, SubFlowEvent, SubFlowSwitchEvent, ReturnEvent
 from evfl.evfl import EventFlow
 from evfl.util import make_values_to_index_map
 
@@ -97,6 +97,26 @@ def generate_flowchart_graph(flow: EventFlow) -> list:
                     'params': data.params.data if data.params else None,
                 })
                 handle_next(nid, data.nxt.v, join_stack, queue)
+
+            elif isinstance(data, SubFlowSwitchEvent):
+                nid = builder.add_node(event_idx_map[event], 'sub_flow_switch', {
+                    'res_flowchart_name': data.res_flowchart_name,
+                    'entry_point_name': data.entry_point_name,
+                    'name': event.name,
+                    'params': data.params.data if data.params else None,
+                })
+                for value, case in data.cases.items():
+                    builder.add_edge(nid, event_idx_map[case.v], {'value': value})
+                    traverse(case.v, join_stack)
+                if join_stack:
+                    builder.add_edge(nid, event_idx_map[join_stack[-1]], {'virtual': True})
+
+            elif isinstance(data, ReturnEvent):
+                nid = builder.add_node(event_idx_map[event], 'return', {
+                    'value': data.value,
+                    'name': event.name,
+                })
+                handle_next(nid, None, join_stack, queue)
 
     for i, entry in enumerate(flow.flowchart.entry_points):
         builder.add_node(-1000-i, 'entry', {'name': entry.name})
